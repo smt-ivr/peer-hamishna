@@ -365,3 +365,6 @@ body { background-color: var(--bg-color); color: var(--text-main); font-size: 14
 .archive-mode .hs-row [data-del], .archive-mode [data-del].d { display: none !important; }
 .archive-mode .stu-bshow, .archive-mode #stuFramePct { pointer-events: none; }
 .archive-mode [data-target="view-update"], .archive-mode #phoneMenuItem, .archive-mode #adminMenuItem { display: none !important; }
+
+/* הלוגו וכפתור התנתק נשארים תמיד בתחתית תפריט הצד, רק הפריטים שמעליהם נגללים */
+.sidebar-bottom { position: sticky; bottom: 0; background: var(--sidebar-bg); flex-shrink: 0; }

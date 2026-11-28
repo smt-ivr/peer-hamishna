@@ -70,3 +70,7 @@ input:not([type="checkbox"]):not([type="radio"]), select, textarea { font-size: 
 
 /* טוסטים מעל הסרגל הדביק */
 #ntfStack { top: 10px; z-index: 10050; }
+
+.sidebar-bottom { display: contents; }
+.cycle-menu-label { display: none; }
+.cycle-link { flex: none; padding: 7px 13px !important; border-radius: 99px; border: 1px solid #fcd34d; background: #fffbeb; color: #92400e; font-size: .84rem; white-space: nowrap; }
