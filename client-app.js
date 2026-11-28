@@ -281,6 +281,15 @@ let archiveName = 'מחזור קודם';
     };
 })();
 
+// --- המסד לא זמין (למשל מכסת קריאות יומית שהסתיימה ב-Cloudflare): פס קבוע למעלה, בלי לנתק ---
+window.showDbDown = (msg) => {
+    if (document.getElementById('dbDownBar')) return;
+    document.body.insertAdjacentHTML('afterbegin', `<div id="dbDownBar" style="position:fixed;top:0;left:0;right:0;z-index:100000;display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:10px 18px;background:#fef2f2;color:#991b1b;border-bottom:1px solid #fecaca;font-weight:600;direction:rtl">
+        <i class="fas fa-exclamation-triangle"></i><span style="flex:1"></span>
+        <button type="button" onclick="location.reload()" style="border:1px solid #fecaca;background:#fff;color:#991b1b;border-radius:6px;padding:4px 12px;cursor:pointer;font-weight:600">רענון</button></div>`);
+    document.querySelector('#dbDownBar span').textContent = msg || 'המערכת לא זמינה כרגע. הנתונים לא נפגעו.';
+};
+
 // --- מעטפת Fetch גלובלית ---
 const originalFetch = window.fetch;
 window.fetch = async function(...args) {
@@ -309,6 +318,10 @@ window.fetch = async function(...args) {
             if (response.status === 401 && appStarted && resource.indexOf('/auth-check') === -1 && resource.indexOf('/auth/login') === -1) {
                 forceLogout();
                 return response;
+            }
+            if (response.status === 503) {                  // המסד לא זמין — הודעה אחת קבועה במקום טוסט לכל בקשה
+                const d = await response.clone().json().catch(() => null);
+                if (d && d.error === 'DB_LIMIT') { window.showDbDown(d.message); return response; }
             }
             if (!response.ok && !silent && resource.indexOf('/auth-check') === -1) { 
                 response.clone().json().then(data => {
@@ -471,6 +484,10 @@ async function enterWithSavedKey() {
     try {
         const response = await fetch(`${API_BASE}/auth-check`);
         const data = await response.json();
+        if (!response.ok) {                            // תקלה בשרת / במסד — לא מנתקים ולא מוחקים את הסיסמה
+            window.showDbDown(data && data.message);
+            return;
+        }
         if (data.is_authorized) {
             if (data.is_ip_allowed) localStorage.setItem('peer_ip_allowed', 'true');
             updateTopbarInfo(data);
