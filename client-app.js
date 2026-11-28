@@ -9,6 +9,9 @@ import { PhoneManager } from './client-phone.js';
 import { setupLoginScreen, logEntry, setupMobileNav } from './client-login.js';
 
 const API_BASE = 'https://smti.uk/peer/api';
+// צפייה במחזור שנסגר (?cycle=1): הכל נקרא מהנתונים השמורים של אותו מחזור, ואי אפשר לשנות כלום
+const ARCHIVE = (q => /^\d+$/.test(q || '') ? q : null)(new URLSearchParams(location.search).get('cycle'));
+let archiveName = 'מחזור קודם';
 
 // --- מערכת הודעות: טוסטים (הצלחה / שגיאה / אזהרה / מידע) + חלונות אישור ---
 // ה-API נשאר זהה: customAlert(msg, isError) · customConfirm(msg) · customPrompt(msg, default) · showReadMessageModal(msg)
@@ -290,6 +293,14 @@ window.fetch = async function(...args) {
         const key = localStorage.getItem('peer_api_key');
         if (key) {
             config.headers['x-api-key'] = key;
+        }
+        if (ARCHIVE) {
+            if ((config.method || 'GET').toUpperCase() === 'GET') config.headers['x-cycle'] = ARCHIVE;
+            else if (resource.indexOf('/report-settings') === -1 && resource.indexOf('/auth') === -1) {   // הגדרות הייצוא / כניסה — רגיל
+                const msg = `${archiveName} — צפייה בלבד, אי אפשר לשנות`;
+                if (!silent) window.customAlert(msg, true);
+                return new Response(JSON.stringify({ error: 'Forbidden', message: msg }), { status: 403, headers: { 'Content-Type': 'application/json' } });
+            }
         }
 
         try {
@@ -602,7 +613,7 @@ async function initApp() {
 
     examManager = new ExamUpdateManager(API_BASE, document.getElementById('student-portal'), onSwitchStudent, refreshAllData);
     studentManager = new StudentManager(document.getElementById('view-students'), API_BASE, goToStudentUpdate, refreshAllData);
-    examListManager = new ExamManager(document.getElementById('view-exams'), API_BASE, refreshAllData);
+    examListManager = new ExamManager(document.getElementById('view-exams'), ARCHIVE ? null : API_BASE, refreshAllData);   // מחזור סגור — תצוגה בלבד
     historyManager = new HistoryManager(document.getElementById('view-history'), API_BASE, openStudentCard, refreshAllData);
     reportManager = new ReportManager(document.getElementById('view-reports'), API_BASE);
     dashboardManager = new DashboardManager(document.getElementById('view-dashboard'), API_BASE, openStudentCard);
@@ -612,10 +623,44 @@ async function initApp() {
     // אחרי שידוע מה מותר — פותחים את הלשונית שבכתובת (#students, #phone/log ...)
     adminManager.init().then(() => { phoneManager.show(['super_admin', 'admin'].includes(adminManager.level)); applyRoute(); });
     
+    if (ARCHIVE) {                                   // מחזור סגור: בלי הזנת ציונים, הרשאות טלפון וניהול הרשאות
+        document.body.classList.add('archive-mode');
+        document.querySelectorAll('[data-target="view-update"], #phoneMenuItem, #adminMenuItem').forEach(el => el.classList.add('hidden'));
+    }
     setupTabs();
+    setupCycles();
     setupMobileNav();
     setupSearchBox();
     await refreshAllData();
+}
+
+// ============================================================
+//  מחזורים: למעלה תמיד רואים באיזה מחזור נמצאים. מחזור שנסגר נפתח בממשק נפרד (?cycle=1) לצפייה בלבד
+// ============================================================
+async function setupCycles() {
+    let list = [];
+    try {
+        const r = await originalFetch(`${API_BASE}/cycles`, { headers: { 'x-api-key': localStorage.getItem('peer_api_key') || '' } });
+        if (r.ok) list = await r.json();
+    } catch (e) { /* ignore */ }
+    if (!Array.isArray(list)) list = [];
+    const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const cur = list.find(c => !c.ended_at), past = list.filter(c => c.ended_at).reverse();
+    const h1 = document.querySelector('.topbar h1');
+    if (ARCHIVE) {
+        const c = list.find(x => String(x.id) === ARCHIVE);
+        archiveName = c ? `מחזור ${c.name}` : 'מחזור קודם';
+        document.title = `${archiveName} (צפייה) · ${document.title}`;
+        document.querySelector('.main-content').insertAdjacentHTML('afterbegin', `<div class="cycle-banner no-print"><i class="fas fa-archive"></i>
+            <span>${esc(archiveName)} · צפייה בלבד, אי אפשר לשנות כלום</span>
+            <a href="${location.pathname}${location.hash}">חזרה למחזור הנוכחי${cur ? ` (${esc(cur.name)})` : ''}</a></div>`);
+        if (h1) h1.insertAdjacentHTML('beforeend', ` <span class="cycle-tag old">${esc(archiveName)}</span>`);
+    } else {
+        if (h1 && cur) h1.insertAdjacentHTML('beforeend', ` <span class="cycle-tag">מחזור ${esc(cur.name)}</span>`);
+        const spacer = document.querySelector('.menu > div[style*="flex: 1"]');
+        if (spacer && past.length) spacer.insertAdjacentHTML('beforebegin', `<div class="cycle-menu-label">מחזורים קודמים</div>` + past.map(c =>
+            `<a href="${location.pathname}?cycle=${c.id}#dashboard" class="cycle-link"><i class="fas fa-archive"></i> מחזור ${esc(c.name)}</a>`).join(''));
+    }
 }
 
 // ============================================================

@@ -349,3 +349,19 @@ body { background-color: var(--bg-color); color: var(--text-main); font-size: 14
     #printReportModal .modal-content, #printReportBodyWrapper, #printReportBody { position: static !important; display: block !important; width: auto !important; max-width: none !important; height: auto !important; max-height: none !important; overflow: visible !important; box-shadow: none !important; border: none !important; border-radius: 0 !important; background: white !important; padding: 0 !important; margin: 0 !important; }
     /* פריסת העמודים עצמה (.rp-page, @page) מוגדרת ב-client-reports.js */
 }
+
+/* ===== מחזורים ===== */
+.cycle-tag { display: inline-block; font-size: .8rem; font-weight: 600; padding: 2px 10px; border-radius: 999px; background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; vertical-align: middle; margin-inline-start: 8px; }
+.cycle-tag.old { background: #fef3c7; color: #92400e; border-color: #fcd34d; }
+.cycle-banner { position: sticky; top: 0; z-index: 900; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 9px 20px; background: #fef3c7; color: #78350f; border-bottom: 1px solid #fcd34d; font-weight: 600; }
+.cycle-banner a { margin-inline-start: auto; color: #1d4ed8; font-weight: 600; text-decoration: none; white-space: nowrap; }
+.cycle-banner a:hover { text-decoration: underline; }
+.cycle-menu-label { margin: 14px 20px 4px; font-size: .75rem; color: #94a3b8; }
+.cycle-link { display: flex; align-items: center; gap: 10px; padding: 8px 20px; color: #64748b; text-decoration: none; font-size: .9rem; }
+.cycle-link:hover { background: #f8fafc; color: #92400e; }
+/* מחזור סגור — אין שום אפשרות עריכה */
+.archive-mode #stuAdd, .archive-mode #stuLog, .archive-mode [data-grades], .archive-mode [data-edit], .archive-mode [data-edit-exams],
+.archive-mode .stu-badd, .archive-mode .stu-bdel, .archive-mode #stuBonusErr, .archive-mode #stuFramePct .fa-pen,
+.archive-mode .hs-row [data-del], .archive-mode [data-del].d { display: none !important; }
+.archive-mode .stu-bshow, .archive-mode #stuFramePct { pointer-events: none; }
+.archive-mode [data-target="view-update"], .archive-mode #phoneMenuItem, .archive-mode #adminMenuItem { display: none !important; }
